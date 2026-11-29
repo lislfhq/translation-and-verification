@@ -14,11 +14,14 @@ public class IRGenerator implements ASTVisitor {
     private int labelCounter = 0;
     private Operand lastExprOperand;
 
-    // Кэш типов переменных текущей функции
     private final Map<String, Type> varTypes = new HashMap<>();
 
     private Operand newTemp(Type type) {
-        String name = "t" + (tempCounter++);
+        String name;
+        do {
+            name = "$t" + (tempCounter++);
+        } while (varTypes.containsKey(name));
+
         Operand t = Operand.ofVar(name, type);
         if (currentFunc != null) {
             currentFunc.localTypes.put(name, type);
@@ -32,6 +35,10 @@ public class IRGenerator implements ASTVisitor {
 
     private void emit(IRInstruction ins) {
         currentFunc.instructions.add(ins);
+    }
+
+    private boolean isArrayType(Type t) {
+        return t == Type.INT_ARRAY || t == Type.BOOL_ARRAY;
     }
 
     public List<IRFunction> generate(ASTNode root) {
@@ -72,8 +79,7 @@ public class IRGenerator implements ASTVisitor {
                 currentFunc.returns.add(op);
                 currentFunc.localTypes.put(r.name, r.declaredType);
                 varTypes.put(r.name, r.declaredType);
-                // Инициализируем выходные скалярные переменные нулём (как локальные слоты в JVM)
-                if (r.declaredType == Type.INT || r.declaredType == Type.BOOL) {
+                if (!isArrayType(r.declaredType)) {
                     emit(IRInstruction.assign(op, Operand.ofInt(0)));
                 }
             }
@@ -85,8 +91,7 @@ public class IRGenerator implements ASTVisitor {
                 Operand op = Operand.ofVar(u.name, t);
                 currentFunc.localTypes.put(u.name, t);
                 varTypes.put(u.name, t);
-                if (t == Type.INT_ARRAY || t == Type.BOOL_ARRAY) {
-                    // В Funny локальный массив без явного размера выделяется с рабочим буфером
+                if (isArrayType(t)) {
                     emit(IRInstruction.newArr(op, Operand.ofInt(64)));
                 } else {
                     emit(IRInstruction.assign(op, Operand.ofInt(0)));
@@ -112,7 +117,12 @@ public class IRGenerator implements ASTVisitor {
         currentFunc.localTypes.put(node.name, t);
         if (node.expr != null) {
             node.expr.accept(this);
-            emit(IRInstruction.assign(Operand.ofVar(node.name, t), lastExprOperand));
+            Operand dst = Operand.ofVar(node.name, t);
+            if (isArrayType(t)) {
+                emit(IRInstruction.copyArr(dst, lastExprOperand));
+            } else {
+                emit(IRInstruction.assign(dst, lastExprOperand));
+            }
         }
     }
 
@@ -120,7 +130,12 @@ public class IRGenerator implements ASTVisitor {
     public void visit(AssignNode node) {
         node.expr.accept(this);
         Type t = varTypes.getOrDefault(node.name, node.expr.exprType);
-        emit(IRInstruction.assign(Operand.ofVar(node.name, t), lastExprOperand));
+        Operand dst = Operand.ofVar(node.name, t);
+        if (isArrayType(t)) {
+            emit(IRInstruction.copyArr(dst, lastExprOperand));
+        } else {
+            emit(IRInstruction.assign(dst, lastExprOperand));
+        }
     }
 
     @Override
@@ -134,15 +149,29 @@ public class IRGenerator implements ASTVisitor {
         }
 
         List<Operand> dstOps = new ArrayList<>();
+        List<Operand> copyBackTargets = new ArrayList<>();
+        List<Operand> tempSources = new ArrayList<>();
+
         for (int i = 0; i < node.targets.size(); i++) {
             String targetName = node.targets.get(i);
             Type t = varTypes.getOrDefault(targetName,
                     (node.call.resultTypes != null && i < node.call.resultTypes.size())
                             ? node.call.resultTypes.get(i) : Type.INT);
-            dstOps.add(Operand.ofVar(targetName, t));
+            Operand targetOp = Operand.ofVar(targetName, t);
+            if (isArrayType(t)) {
+                Operand tmp = newTemp(t);
+                dstOps.add(tmp);
+                copyBackTargets.add(targetOp);
+                tempSources.add(tmp);
+            } else {
+                dstOps.add(targetOp);
+            }
         }
 
         emit(IRInstruction.call(dstOps, node.call.name, argOps));
+        for (int i = 0; i < copyBackTargets.size(); i++) {
+            emit(IRInstruction.copyArr(copyBackTargets.get(i), tempSources.get(i)));
+        }
     }
 
     @Override
@@ -273,7 +302,6 @@ public class IRGenerator implements ASTVisitor {
 
     @Override
     public void visit(AssertNode node) {
-        // В IR транслируем выражение проверки
         if (node.expr != null) {
             node.expr.accept(this);
         }

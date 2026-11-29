@@ -47,7 +47,7 @@ public class Operand {
     }
 
     public boolean isTemp() {
-        return kind == Kind.VAR && name != null && name.startsWith("t") && name.length() > 1 && Character.isDigit(name.charAt(1));
+        return kind == Kind.VAR && name != null && name.startsWith("$t");
     }
 
     @Override

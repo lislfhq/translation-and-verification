@@ -13,8 +13,13 @@ run_ast_check() {
 run_ir_check() {
     local src="$1"
     local args="$2"
+    local expected="$3"
     local out
-    out=$(java -cp "$CP" Main "$src" --run "$args")
+    if [ -n "$expected" ]; then
+        out=$(java -cp "$CP" Main "$src" --run "$args" --expect "$expected")
+    else
+        out=$(java -cp "$CP" Main "$src" --run "$args")
+    fi
     echo "$out" | grep -q "=== IR ДО ОПТИМИЗАЦИЙ ==="
     echo "$out" | grep -q "=== IR ПОСЛЕ ОПТИМИЗАЦИЙ"
     echo "$out" | grep -q "=== CFG for function"
@@ -25,6 +30,14 @@ run_ir_check() {
     echo "[PASS] IR + Opt + RegAlloc + Exec($args): $src"
 }
 
+run_ir_exc_check() {
+    local src="$1"
+    local args="$2"
+    local exc="$3"
+    java -cp "$CP" Main "$src" --run "$args" --expect-err "$exc" > /dev/null
+    echo "[PASS] IR Exception preserved ($exc): $src"
+}
+
 # 1. Проверка совместимости с аннотированным AST (HW3)
 run_ast_check tests/test_positive.txt tests/test_positive.ast
 run_ast_check tests/test_contracts.txt tests/test_contracts.ast
@@ -32,16 +45,22 @@ run_ast_check tests/test_recursion_multi.txt tests/test_recursion_multi.ast
 run_ast_check tests/test_arrays.txt tests/test_arrays.ast
 run_ast_check tests/test_tuples_logic.txt tests/test_tuples_logic.ast
 
-# 2. Проверка генерации IR, оптимизаций, раскраски и эквивалентности выполнения (HW4)
-run_ir_check tests/test_positive.txt ""
-run_ir_check tests/test_ir_expr.txt "7"
-run_ir_check tests/test_ir_branch.txt "4,5"
-run_ir_check tests/test_ir_branch.txt "-3,0"
-run_ir_check tests/test_ir_loop.txt "5"
-run_ir_check tests/test_tuples_logic.txt "4"
+# 2. Проверка генерации IR, оптимизаций, раскраски и эталонных результатов (HW4)
+run_ir_check tests/test_positive.txt "" "[16]"
+run_ir_check tests/test_ir_expr.txt "7" "[43]"
+run_ir_check tests/test_ir_branch.txt "4,5" "[13]"
+run_ir_check tests/test_ir_branch.txt "-3,0" "[13]"
+run_ir_check tests/test_ir_loop.txt "5" "[15]"
+run_ir_check tests/test_tuples_logic.txt "4" "[3]"
 
-# 3. Проверка CLI-флагов отключения оптимизаций и вывода Graphviz DOT
-java -cp "$CP" Main tests/test_ir_expr.txt --no-opt --run 7 | grep -q "const=false, alg=false, cse=false, dce=false"
+# 3. Регрессионные проверки (коллизия имён t0, копирование массивов, сохранение исключений)
+run_ir_check tests/test_ir_temp_collision.txt "10" "[15]"
+run_ir_check tests/test_ir_array_copy.txt "[7]" "[7]"
+run_ir_exc_check tests/test_ir_exc_oob.txt "[]" "ArrayIndexOutOfBoundsException"
+run_ir_exc_check tests/test_ir_exc_divzero.txt "0" "ArithmeticException"
+
+# 4. Проверка CLI-флагов отключения оптимизаций и вывода Graphviz DOT
+java -cp "$CP" Main tests/test_ir_expr.txt --no-opt --run 7 --expect "[43]" | grep -q "const=false, alg=false, cse=false, dce=false"
 echo "[PASS] CLI flag --no-opt"
 
 java -cp "$CP" Main tests/test_ir_branch.txt --dot-cfg | grep -q "digraph CFG_"

@@ -7,7 +7,8 @@ import java.util.stream.Collectors;
 
 public class IRInstruction {
     public enum OpCode {
-        ASSIGN,     // dst = src1
+        ASSIGN,     // dst = src1 (скалярное присваивание)
+        COPY_ARR,   // dst = copy_array(src1) (копирование массива по значению)
         BINOP,      // dst = src1 op src2
         UNOP,       // dst = op src1
         LOAD_ARR,   // dst = src1[src2]
@@ -23,10 +24,10 @@ public class IRInstruction {
 
     public OpCode op;
     public Operand dst;
-    public List<Operand> dsts; // для кортежного CALL
+    public List<Operand> dsts;
     public Operand src1;
     public Operand src2;
-    public String operator;    // "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "and", "or", "not"
+    public String operator;
     public String funcName;
     public List<Operand> args;
     public Operand targetLabel;
@@ -37,6 +38,13 @@ public class IRInstruction {
 
     public static IRInstruction assign(Operand dst, Operand src) {
         IRInstruction ins = new IRInstruction(OpCode.ASSIGN);
+        ins.dst = dst;
+        ins.src1 = src;
+        return ins;
+    }
+
+    public static IRInstruction copyArr(Operand dst, Operand src) {
+        IRInstruction ins = new IRInstruction(OpCode.COPY_ARR);
         ins.dst = dst;
         ins.src1 = src;
         return ins;
@@ -125,11 +133,28 @@ public class IRInstruction {
         return ins;
     }
 
-    /** Возвращает все переменные, которые читаются в этой инструкции */
+    public boolean canThrowException() {
+        switch (op) {
+            case LOAD_ARR:
+            case STORE_ARR:
+            case LENGTH:
+            case NEW_ARR:
+            case COPY_ARR:
+            case CALL:
+                return true;
+            case BINOP:
+                if ("/".equals(operator) || "%".equals(operator)) {
+                    return src2 == null || !src2.isConst() || src2.intValue == 0;
+                }
+                return false;
+            default:
+                return false;
+        }
+    }
+
     public List<String> getReadVars() {
         List<String> reads = new ArrayList<>();
         if (op == OpCode.STORE_ARR && dst != null && dst.isVar()) {
-            // Запись в массив читает ссылку на сам массив и индекс
             reads.add(dst.name);
         }
         if (src1 != null && src1.isVar()) reads.add(src1.name);
@@ -142,7 +167,6 @@ public class IRInstruction {
         return reads;
     }
 
-    /** Возвращает все переменные, в которые пишет эта инструкция */
     public List<String> getWrittenVars() {
         if (op == OpCode.STORE_ARR) {
             return Collections.emptyList();
@@ -160,24 +184,13 @@ public class IRInstruction {
         return Collections.emptyList();
     }
 
-    public IRInstruction copy() {
-        IRInstruction c = new IRInstruction(this.op);
-        c.dst = this.dst;
-        c.dsts = this.dsts != null ? new ArrayList<>(this.dsts) : null;
-        c.src1 = this.src1;
-        c.src2 = this.src2;
-        c.operator = this.operator;
-        c.funcName = this.funcName;
-        c.args = this.args != null ? new ArrayList<>(this.args) : null;
-        c.targetLabel = this.targetLabel;
-        return c;
-    }
-
     @Override
     public String toString() {
         switch (op) {
             case ASSIGN:
                 return "  " + dst + " = " + src1;
+            case COPY_ARR:
+                return "  " + dst + " = copy_array(" + src1 + ")";
             case BINOP:
                 return "  " + dst + " = " + src1 + " " + operator + " " + src2;
             case UNOP:

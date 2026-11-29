@@ -21,7 +21,7 @@ public class IRInterpreter {
         Map<String, Object> env = new HashMap<>();
         for (int i = 0; i < fn.params.size(); i++) {
             Operand param = fn.params.get(i);
-            Object val = (i < args.size()) ? args.get(i) : defaultVal(param.type);
+            Object val = (i < args.size()) ? cloneIfArray(args.get(i)) : defaultVal(param.type);
             env.put(param.name, val);
         }
 
@@ -48,6 +48,12 @@ public class IRInterpreter {
                     env.put(ins.dst.name, eval(ins.src1, env));
                     pc++;
                     break;
+                case COPY_ARR: {
+                    int[] srcArr = (int[]) eval(ins.src1, env);
+                    env.put(ins.dst.name, srcArr != null ? Arrays.copyOf(srcArr, srcArr.length) : null);
+                    pc++;
+                    break;
+                }
                 case BINOP: {
                     int a = toInt(eval(ins.src1, env));
                     int b = toInt(eval(ins.src2, env));
@@ -64,7 +70,7 @@ public class IRInterpreter {
                 }
                 case NEW_ARR: {
                     int size = toInt(eval(ins.src1, env));
-                    env.put(ins.dst.name, new int[Math.max(size, 1)]);
+                    env.put(ins.dst.name, new int[size]);
                     pc++;
                     break;
                 }
@@ -92,12 +98,12 @@ public class IRInterpreter {
                 case CALL: {
                     List<Object> callArgs = new ArrayList<>();
                     for (Operand a : ins.args) {
-                        callArgs.add(eval(a, env));
+                        callArgs.add(cloneIfArray(eval(a, env)));
                     }
                     List<Object> results = execute(ins.funcName, callArgs);
                     if (ins.dsts != null) {
                         for (int i = 0; i < ins.dsts.size(); i++) {
-                            env.put(ins.dsts.get(i).name, results.get(i));
+                            env.put(ins.dsts.get(i).name, cloneIfArray(results.get(i)));
                         }
                     }
                     pc++;
@@ -118,13 +124,21 @@ public class IRInterpreter {
                 case RETURN: {
                     List<Object> res = new ArrayList<>();
                     for (Operand r : ins.args) {
-                        res.add(eval(r, env));
+                        res.add(cloneIfArray(eval(r, env)));
                     }
                     return res;
                 }
             }
         }
         return Collections.emptyList();
+    }
+
+    private Object cloneIfArray(Object val) {
+        if (val instanceof int[]) {
+            int[] arr = (int[]) val;
+            return Arrays.copyOf(arr, arr.length);
+        }
+        return val;
     }
 
     private Object eval(Operand op, Map<String, Object> env) {
@@ -152,8 +166,12 @@ public class IRInterpreter {
             case "+":  return a + b;
             case "-":  return a - b;
             case "*":  return a * b;
-            case "/":  return b != 0 ? a / b : 0;
-            case "%":  return b != 0 ? a % b : 0;
+            case "/":
+                if (b == 0) throw new ArithmeticException("/ by zero");
+                return a / b;
+            case "%":
+                if (b == 0) throw new ArithmeticException("% by zero");
+                return a % b;
             case "==": return (a == b) ? 1 : 0;
             case "!=": return (a != b) ? 1 : 0;
             case "<":  return (a < b) ? 1 : 0;

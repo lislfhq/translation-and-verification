@@ -1,0 +1,4 @@
+f(z: int) returns r: int uses y: int {
+    y = 0 / z;
+    r = 1 / z + y;
+}

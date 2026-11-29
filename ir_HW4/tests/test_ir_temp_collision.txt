@@ -1,0 +1,4 @@
+f(t0: int) returns r: int uses x: int {
+    x = 2 + 3;
+    r = t0 + x;
+}

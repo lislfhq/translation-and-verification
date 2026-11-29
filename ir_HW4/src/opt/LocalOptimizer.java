@@ -22,7 +22,6 @@ public class LocalOptimizer {
         int guard = 0;
         do {
             changed = false;
-            // Для безопасного локального DCE обновляем liveOut на уровне CFG
             LivenessAnalyzer.computeLiveness(fn.cfg);
 
             for (BasicBlock block : fn.cfg.blocks) {
@@ -51,7 +50,6 @@ public class LocalOptimizer {
         Map<String, Operand> constEnv = new HashMap<>();
 
         for (IRInstruction ins : block.instructions) {
-            // Подставляем известные константы в читаемые операнды
             if (ins.src1 != null && ins.src1.isVar() && constEnv.containsKey(ins.src1.name)) {
                 ins.src1 = constEnv.get(ins.src1.name);
                 changed = true;
@@ -70,7 +68,6 @@ public class LocalOptimizer {
                 }
             }
 
-            // Пытаемся свернуть инструкцию в константу
             if (ins.op == IRInstruction.OpCode.BINOP && ins.src1.isConst() && ins.src2.isConst()) {
                 Integer folded = foldBinop(ins.operator, ins.src1.intValue, ins.src2.intValue);
                 if (folded != null) {
@@ -91,7 +88,6 @@ public class LocalOptimizer {
                 changed = true;
             }
 
-            // Обновляем таблицу известных констант
             for (String w : ins.getWrittenVars()) {
                 constEnv.remove(w);
             }
@@ -106,7 +102,7 @@ public class LocalOptimizer {
         return changed;
     }
 
-    /** 2. Алгебраические упрощения */
+    /** 2. Алгебраические упрощения (только семантически эквивалентные, не скрывающие исключения) */
     private boolean runAlgebraicSimplification(BasicBlock block) {
         boolean changed = false;
         for (IRInstruction ins : block.instructions) {
@@ -127,8 +123,8 @@ public class LocalOptimizer {
                 else if (isOne(b)) { makeAssign(ins, a); changed = true; }
                 else if (isOne(a)) { makeAssign(ins, b); changed = true; }
             } else if ("/".equals(op)) {
+                // Деление на 1 безопасно; 0 / z НЕ упрощаем, т.к. при z == 0 должно быть ArithmeticException
                 if (isOne(b)) { makeAssign(ins, a); changed = true; }
-                else if (isZero(a)) { makeAssign(ins, Operand.ofInt(0)); changed = true; }
             } else if ("and".equals(op)) {
                 if (isZero(a) || isZero(b)) { makeAssign(ins, Operand.ofBool(false)); changed = true; }
                 else if (isOne(b)) { makeAssign(ins, a); changed = true; }
@@ -167,7 +163,7 @@ public class LocalOptimizer {
         return changed;
     }
 
-    /** 4. Локальный DCE (удаление мёртвых вычислений и копирований в пределах блока) */
+    /** 4. Локальный DCE: не удаляет инструкции с побочными эффектами или потенциальными исключениями */
     private boolean runLocalDCE(BasicBlock block) {
         boolean changed = false;
         Set<String> live = new HashSet<>(block.liveOut);
@@ -175,14 +171,11 @@ public class LocalOptimizer {
         ListIterator<IRInstruction> it = block.instructions.listIterator(block.instructions.size());
         while (it.hasPrevious()) {
             IRInstruction ins = it.previous();
-            boolean hasSideEffects = ins.op == IRInstruction.OpCode.CALL
-                    || ins.op == IRInstruction.OpCode.STORE_ARR
-                    || ins.op == IRInstruction.OpCode.LABEL
+            boolean isControlFlow = ins.op == IRInstruction.OpCode.LABEL
                     || ins.op == IRInstruction.OpCode.GOTO
                     || ins.op == IRInstruction.OpCode.IF_FALSE
                     || ins.op == IRInstruction.OpCode.RETURN;
 
-            // Удаляем тривиальные присваивания вида x = x
             if (ins.op == IRInstruction.OpCode.ASSIGN && ins.dst != null && ins.dst.equals(ins.src1)) {
                 it.remove();
                 changed = true;
@@ -190,7 +183,7 @@ public class LocalOptimizer {
             }
 
             List<String> written = ins.getWrittenVars();
-            if (!hasSideEffects && written.size() == 1) {
+            if (!isControlFlow && !ins.canThrowException() && written.size() == 1) {
                 String dstVar = written.get(0);
                 if (!live.contains(dstVar)) {
                     it.remove();

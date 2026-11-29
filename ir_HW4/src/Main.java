@@ -24,6 +24,8 @@ public class Main {
             System.err.println("  --dot-cfg         Вывести CFG в формате Graphviz DOT");
             System.err.println("  --dot-ig          Вывести граф конфликтов в формате Graphviz DOT");
             System.err.println("  --run a,b,...     Выполнить главную функцию до и после оптимизаций");
+            System.err.println("  --expect VAL      Проверить ожидаемый результат (например, [15])");
+            System.err.println("  --expect-err EXC  Проверить ожидаемое исключение (например, ArithmeticException)");
             System.exit(1);
         }
 
@@ -33,6 +35,8 @@ public class Main {
         boolean dotCfg = false;
         boolean dotIg = false;
         String runArgsStr = null;
+        String expectedResultStr = null;
+        String expectedErrStr = null;
         OptimizationConfig optConfig = new OptimizationConfig();
 
         for (int i = 1; i < args.length; i++) {
@@ -65,6 +69,16 @@ public class Main {
                 case "--run":
                     if (i + 1 < args.length) {
                         runArgsStr = args[++i];
+                    }
+                    break;
+                case "--expect":
+                    if (i + 1 < args.length) {
+                        expectedResultStr = args[++i];
+                    }
+                    break;
+                case "--expect-err":
+                    if (i + 1 < args.length) {
+                        expectedErrStr = args[++i];
                     }
                     break;
                 default:
@@ -151,37 +165,75 @@ public class Main {
 
                 long tempsBefore = before.instructions.stream()
                         .flatMap(ins -> ins.getWrittenVars().stream())
-                        .filter(v -> v.startsWith("t") && v.length() > 1 && Character.isDigit(v.charAt(1)))
+                        .filter(v -> v.startsWith("$t"))
                         .distinct().count();
                 long tempsAfter = after.instructions.stream()
                         .flatMap(ins -> ins.getWrittenVars().stream())
-                        .filter(v -> v.startsWith("t") && v.length() > 1 && Character.isDigit(v.charAt(1)))
+                        .filter(v -> v.startsWith("$t"))
                         .distinct().count();
 
                 System.out.println("=== МЕТРИКИ (" + after.name + ") ===");
                 System.out.println("  Инструкций IR:      " + before.instructions.size() + " -> " + after.instructions.size());
                 System.out.println("  Базовых блоков CFG: " + before.cfg.blocks.size() + " -> " + after.cfg.blocks.size());
-                System.out.println("  Временных (tN):     " + tempsBefore + " -> " + tempsAfter);
+                System.out.println("  Временных ($tN):    " + tempsBefore + " -> " + tempsAfter);
                 System.out.println("  Цветов раскраски:   " + colBefore.numColors + " -> " + colAfter.numColors);
             }
 
-            // Проверка эквивалентности выполнения до и после оптимизаций
+            // Проверка эквивалентности выполнения (или исключений) до и после оптимизаций
             if (runArgsStr != null && !funcsAfter.isEmpty()) {
-                List<Object> callArgs = parseRunArgs(runArgsStr);
+                List<Object> callArgsBefore = parseRunArgs(runArgsStr);
+                List<Object> callArgsAfter = parseRunArgs(runArgsStr);
                 String entryFunc = funcsAfter.get(funcsAfter.size() - 1).name;
+
                 IRInterpreter interpBefore = new IRInterpreter(funcsBefore);
                 IRInterpreter interpAfter = new IRInterpreter(funcsAfter);
 
-                List<Object> resBefore = interpBefore.execute(entryFunc, callArgs);
-                List<Object> resAfter = interpAfter.execute(entryFunc, callArgs);
+                List<Object> resBefore = null;
+                List<Object> resAfter = null;
+                Exception errBefore = null;
+                Exception errAfter = null;
+
+                try {
+                    resBefore = interpBefore.execute(entryFunc, callArgsBefore);
+                } catch (Exception e) {
+                    errBefore = e;
+                }
+
+                try {
+                    resAfter = interpAfter.execute(entryFunc, callArgsAfter);
+                } catch (Exception e) {
+                    errAfter = e;
+                }
 
                 System.out.println("=== ПРОВЕРКА ВЫПОЛНЕНИЯ (" + entryFunc + "(" + runArgsStr + ")) ===");
-                System.out.println("  Результат ДО:    " + resBefore);
-                System.out.println("  Результат ПОСЛЕ: " + resAfter);
+                System.out.println("  Результат ДО:    " + (errBefore != null ? "EXCEPTION: " + errBefore.getClass().getSimpleName() : formatResults(resBefore)));
+                System.out.println("  Результат ПОСЛЕ: " + (errAfter != null ? "EXCEPTION: " + errAfter.getClass().getSimpleName() : formatResults(resAfter)));
 
-                if (!resBefore.equals(resAfter)) {
-                    System.err.println("[ОШИБКА] Результаты выполнения до и после оптимизаций различаются!");
-                    System.exit(1);
+                if (errBefore != null || errAfter != null) {
+                    if (errBefore == null || errAfter == null
+                            || !errBefore.getClass().equals(errAfter.getClass())) {
+                        System.err.println("[ОШИБКА] Поведение исключений до и после оптимизаций различается!");
+                        System.exit(1);
+                    }
+                    if (expectedErrStr != null && !errAfter.getClass().getSimpleName().contains(expectedErrStr)) {
+                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr + ", получено " + errAfter.getClass().getSimpleName());
+                        System.exit(1);
+                    }
+                } else {
+                    if (expectedErrStr != null) {
+                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr + ", но выполнение завершилось успешно: " + formatResults(resAfter));
+                        System.exit(1);
+                    }
+                    String fmtBefore = formatResults(resBefore);
+                    String fmtAfter = formatResults(resAfter);
+                    if (!fmtBefore.equals(fmtAfter)) {
+                        System.err.println("[ОШИБКА] Результаты выполнения до и после оптимизаций различаются!");
+                        System.exit(1);
+                    }
+                    if (expectedResultStr != null && !fmtAfter.equals(expectedResultStr)) {
+                        System.err.println("[ОШИБКА] Ожидался результат " + expectedResultStr + ", получено " + fmtAfter);
+                        System.exit(1);
+                    }
                 }
             }
 
@@ -192,13 +244,59 @@ public class Main {
         }
     }
 
+    private static String formatResults(List<Object> results) {
+        if (results == null) return "null";
+        List<String> parts = new ArrayList<>();
+        for (Object r : results) {
+            if (r instanceof int[]) {
+                parts.add(Arrays.toString((int[]) r));
+            } else {
+                parts.add(String.valueOf(r));
+            }
+        }
+        return "[" + String.join(", ", parts) + "]";
+    }
+
+    /** Парсит аргументы вида: 5,3 или [7] или [],2 */
     private static List<Object> parseRunArgs(String str) {
         List<Object> list = new ArrayList<>();
         if (str == null || str.trim().isEmpty()) return list;
-        for (String part : str.split(",")) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty()) {
-                list.add(Integer.parseInt(trimmed));
+
+        List<String> tokens = new ArrayList<>();
+        int depth = 0;
+        StringBuilder cur = new StringBuilder();
+        for (int i = 0; i < str.length(); i++) {
+            char ch = str.charAt(i);
+            if (ch == '[') depth++;
+            else if (ch == ']') depth--;
+
+            if (ch == ',' && depth == 0) {
+                tokens.add(cur.toString().trim());
+                cur.setLength(0);
+            } else {
+                cur.append(ch);
+            }
+        }
+        if (cur.length() > 0) {
+            tokens.add(cur.toString().trim());
+        }
+
+        for (String tok : tokens) {
+            if (tok.isEmpty()) continue;
+            if (tok.startsWith("[") && tok.endsWith("]")) {
+                String inner = tok.substring(1, tok.length() - 1).trim();
+                if (inner.isEmpty()) {
+                    list.add(new int[0]);
+                } else {
+                    String[] elems = inner.split(",");
+                    int[] arr = new int[elems.length];
+                    for (int j = 0; j < elems.length; j++) {
+                        arr[j] = Integer.parseInt(elems[j].trim());
+                    }
+                    list.add(arr);
+                }
+            } else {
+                list.add(Integer.parseInt(tok));
             }
         }
         return list;
