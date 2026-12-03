@@ -215,13 +215,20 @@ public class Main {
                         System.err.println("[ОШИБКА] Поведение исключений до и после оптимизаций различается!");
                         System.exit(1);
                     }
+                    if (expectedResultStr != null) {
+                        System.err.println("[ОШИБКА] Ожидался результат " + expectedResultStr
+                                + ", но оба запуска завершились исключением " + errAfter.getClass().getSimpleName());
+                        System.exit(1);
+                    }
                     if (expectedErrStr != null && !errAfter.getClass().getSimpleName().contains(expectedErrStr)) {
-                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr + ", получено " + errAfter.getClass().getSimpleName());
+                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr
+                                + ", получено " + errAfter.getClass().getSimpleName());
                         System.exit(1);
                     }
                 } else {
                     if (expectedErrStr != null) {
-                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr + ", но выполнение завершилось успешно: " + formatResults(resAfter));
+                        System.err.println("[ОШИБКА] Ожидалось исключение " + expectedErrStr
+                                + ", но выполнение завершилось успешно: " + formatResults(resAfter));
                         System.exit(1);
                     }
                     String fmtBefore = formatResults(resBefore);

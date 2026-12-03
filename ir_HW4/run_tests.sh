@@ -69,4 +69,10 @@ echo "[PASS] CLI flag --dot-cfg"
 java -cp "$CP" Main tests/test_ir_branch.txt --dot-ig | grep -q "graph Interference_"
 echo "[PASS] CLI flag --dot-ig"
 
+if java -cp "$CP" Main tests/test_ir_exc_divzero.txt --run 0 --expect "[123]" > /dev/null 2>&1; then
+    echo "[FAIL] Ожидался ненулевой код возврата при --expect на падающем с исключением тесте"
+    exit 1
+fi
+echo "[PASS] --expect rejects unexpected exception with non-zero exit code"
+
 echo "Все тесты HW4 успешно пройдены!"
