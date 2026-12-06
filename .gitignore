@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# JetBrains / IntelliJ IDEA
+.idea/
+*.iml
+
+# Microsoft Office temp files
+~$*
+
+# Java compiled files
+*.class
+
+# Spin temporary files
+pan
+pan.*
+_spin_nvr.tmp
+*.trail
