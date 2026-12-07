@@ -1,4 +1,4 @@
-pan:1: assertion violated  !( !(((recv_cnt>=sent_cnt)&&(recv_cnt<=(sent_cnt+1))))) (at depth 63)
+pan:1: assertion violated  !( !(((recv_cnt>=ack_cnt)&&(recv_cnt<=(ack_cnt+1))))) (at depth 113)
 pan: wrote abp_buggy.pml.trail
 
 (Spin Version 6.5.2 -- 6 December 2019)
@@ -11,16 +11,16 @@ Full statespace search for:
 	acceptance   cycles 	+ (fairness disabled)
 	invalid end states	- (disabled by never claim)
 
-State-vector 60 byte, depth reached 63, errors: 1
-       31 states, stored
-        0 states, matched
-       31 transitions (= stored+matched)
-        3 atomic steps
+State-vector 60 byte, depth reached 118, errors: 1
+       74 states, stored
+        2 states, matched
+       76 transitions (= stored+matched)
+        9 atomic steps
 hash conflicts:         0 (resolved)
 
 Stats on memory usage (in Megabytes):
-    0.003	equivalent memory usage for states (stored*(State-vector + overhead))
-    0.284	actual memory usage for states
+    0.006	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.285	actual memory usage for states
   128.000	memory used for hash table (-w24)
     0.534	memory used for DFS stack (-m10000)
   128.730	total actual memory usage

@@ -1,0 +1,310 @@
+ltl P1_order_integrity: [] (((recv_cnt>=ack_cnt)) && ((recv_cnt<=(ack_cnt+1))))
+starting claim 3
+Never claim moves to line 4	[(1)]
+  2:	proc  0 (Sender:1) abp_buggy.pml:23 (state 1)	[((ack_cnt<3))]
+  4:	proc  0 (Sender:1) abp_buggy.pml:25 (state 2)	[s_waiting = 1]
+		s_waiting = 1
+  5:	proc  0 (Sender:1) abp_buggy.pml:26 (state 3)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,0]
+  7:	proc  2 (ChannelLoss:1) abp_buggy.pml:75 (state 1)	[(((consec_loss<2)&&data_ch?[MSG,drop_bit,drop_data]))]
+		queue 1 (data_ch): [MSG,0,0]
+  9:	proc  2 (ChannelLoss:1) abp_buggy.pml:77 (state 2)	[data_ch?MSG,drop_bit,drop_data]
+		queue 1 (data_ch): 
+		ChannelLoss(2):drop_data = 0
+		ChannelLoss(2):drop_bit = 0
+  9:	proc  2 (ChannelLoss:1) abp_buggy.pml:78 (state 3)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		consec_loss = 1
+		ChannelLoss(2):drop_data = 0
+		ChannelLoss(2):drop_bit = 0
+ 11:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+ 13:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+ 15:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,0]
+ 17:	proc  2 (ChannelLoss:1) abp_buggy.pml:75 (state 1)	[(((consec_loss<2)&&data_ch?[MSG,drop_bit,drop_data]))]
+		queue 1 (data_ch): [MSG,0,0]
+ 19:	proc  2 (ChannelLoss:1) abp_buggy.pml:77 (state 2)	[data_ch?MSG,drop_bit,drop_data]
+		queue 1 (data_ch): 
+		ChannelLoss(2):drop_data = 0
+		ChannelLoss(2):drop_bit = 0
+ 19:	proc  2 (ChannelLoss:1) abp_buggy.pml:78 (state 3)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		consec_loss = 2
+		ChannelLoss(2):drop_data = 0
+		ChannelLoss(2):drop_bit = 0
+ 21:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+ 23:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+ 25:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,0]
+ 27:	proc  1 (Receiver:1) abp_buggy.pml:58 (state 1)	[data_ch?MSG,in_bit,in_data]
+		queue 1 (data_ch): 
+		Receiver(1):in_data = 0
+		Receiver(1):in_bit = 0
+ 29:	proc  1 (Receiver:1) abp_buggy.pml:61 (state 2)	[r_bit = (1-r_bit)]
+		queue 1 (data_ch): 
+		r_bit = 1
+ 29:	proc  1 (Receiver:1) abp_buggy.pml:62 (state 3)	[recv_cnt = (recv_cnt+1)]
+		queue 1 (data_ch): 
+		r_bit = 1
+		recv_cnt = 1
+ 31:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 5)	[(nfull(ack_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 33:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 6)	[ack_ch!ACK,in_bit]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): [ACK,0]
+ 35:	proc  0 (Sender:1) abp_buggy.pml:29 (state 5)	[ack_ch?ACK,eval(s_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 37:	proc  0 (Sender:1) abp_buggy.pml:31 (state 6)	[s_waiting = 0]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 0
+ 37:	proc  0 (Sender:1) abp_buggy.pml:32 (state 7)	[consec_loss = 0]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 0
+		consec_loss = 0
+ 37:	proc  0 (Sender:1) abp_buggy.pml:33 (state 8)	[s_bit = (1-s_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_bit = 1
+		s_waiting = 0
+		consec_loss = 0
+ 37:	proc  0 (Sender:1) abp_buggy.pml:34 (state 9)	[ack_cnt = (ack_cnt+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_bit = 1
+		ack_cnt = 1
+		s_waiting = 0
+		consec_loss = 0
+ 38:	proc  0 (Sender:1) abp_buggy.pml:36 (state 10)	[((s_data<(3-1)))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 38:	proc  0 (Sender:1) abp_buggy.pml:36 (state 11)	[s_data = (s_data+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_data = 1
+ 40:	proc  0 (Sender:1) abp_buggy.pml:23 (state 1)	[((ack_cnt<3))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 42:	proc  0 (Sender:1) abp_buggy.pml:25 (state 2)	[s_waiting = 1]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 1
+ 43:	proc  0 (Sender:1) abp_buggy.pml:26 (state 3)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,1,1]
+		queue 2 (ack_ch): 
+ 45:	proc  2 (ChannelLoss:1) abp_buggy.pml:75 (state 1)	[(((consec_loss<2)&&data_ch?[MSG,drop_bit,drop_data]))]
+		queue 1 (data_ch): [MSG,1,1]
+		queue 2 (ack_ch): 
+ 47:	proc  2 (ChannelLoss:1) abp_buggy.pml:77 (state 2)	[data_ch?MSG,drop_bit,drop_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		ChannelLoss(2):drop_data = 1
+		ChannelLoss(2):drop_bit = 1
+ 47:	proc  2 (ChannelLoss:1) abp_buggy.pml:78 (state 3)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		consec_loss = 1
+		ChannelLoss(2):drop_data = 1
+		ChannelLoss(2):drop_bit = 1
+ 49:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 51:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 53:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,1,1]
+		queue 2 (ack_ch): 
+ 55:	proc  2 (ChannelLoss:1) abp_buggy.pml:75 (state 1)	[(((consec_loss<2)&&data_ch?[MSG,drop_bit,drop_data]))]
+		queue 1 (data_ch): [MSG,1,1]
+		queue 2 (ack_ch): 
+ 57:	proc  2 (ChannelLoss:1) abp_buggy.pml:77 (state 2)	[data_ch?MSG,drop_bit,drop_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		ChannelLoss(2):drop_data = 1
+		ChannelLoss(2):drop_bit = 1
+ 57:	proc  2 (ChannelLoss:1) abp_buggy.pml:78 (state 3)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		consec_loss = 2
+		ChannelLoss(2):drop_data = 1
+		ChannelLoss(2):drop_bit = 1
+ 59:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 61:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 63:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,1,1]
+		queue 2 (ack_ch): 
+ 65:	proc  1 (Receiver:1) abp_buggy.pml:58 (state 1)	[data_ch?MSG,in_bit,in_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		Receiver(1):in_data = 1
+		Receiver(1):in_bit = 1
+ 67:	proc  1 (Receiver:1) abp_buggy.pml:61 (state 2)	[r_bit = (1-r_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 0
+ 67:	proc  1 (Receiver:1) abp_buggy.pml:62 (state 3)	[recv_cnt = (recv_cnt+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 0
+		recv_cnt = 2
+ 69:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 5)	[(nfull(ack_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 71:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 6)	[ack_ch!ACK,in_bit]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): [ACK,1]
+ 73:	proc  0 (Sender:1) abp_buggy.pml:29 (state 5)	[ack_ch?ACK,eval(s_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 75:	proc  0 (Sender:1) abp_buggy.pml:31 (state 6)	[s_waiting = 0]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 0
+ 75:	proc  0 (Sender:1) abp_buggy.pml:32 (state 7)	[consec_loss = 0]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 0
+		consec_loss = 0
+ 75:	proc  0 (Sender:1) abp_buggy.pml:33 (state 8)	[s_bit = (1-s_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_bit = 0
+		s_waiting = 0
+		consec_loss = 0
+ 75:	proc  0 (Sender:1) abp_buggy.pml:34 (state 9)	[ack_cnt = (ack_cnt+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_bit = 0
+		ack_cnt = 2
+		s_waiting = 0
+		consec_loss = 0
+ 76:	proc  0 (Sender:1) abp_buggy.pml:36 (state 10)	[((s_data<(3-1)))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 76:	proc  0 (Sender:1) abp_buggy.pml:36 (state 11)	[s_data = (s_data+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_data = 2
+ 78:	proc  0 (Sender:1) abp_buggy.pml:23 (state 1)	[((ack_cnt<3))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 80:	proc  0 (Sender:1) abp_buggy.pml:25 (state 2)	[s_waiting = 1]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_waiting = 1
+ 81:	proc  0 (Sender:1) abp_buggy.pml:26 (state 3)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,2]
+		queue 2 (ack_ch): 
+ 83:	proc  2 (ChannelLoss:1) abp_buggy.pml:75 (state 1)	[(((consec_loss<2)&&data_ch?[MSG,drop_bit,drop_data]))]
+		queue 1 (data_ch): [MSG,0,2]
+		queue 2 (ack_ch): 
+ 85:	proc  2 (ChannelLoss:1) abp_buggy.pml:77 (state 2)	[data_ch?MSG,drop_bit,drop_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		ChannelLoss(2):drop_data = 2
+		ChannelLoss(2):drop_bit = 0
+ 85:	proc  2 (ChannelLoss:1) abp_buggy.pml:78 (state 3)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		consec_loss = 1
+		ChannelLoss(2):drop_data = 2
+		ChannelLoss(2):drop_bit = 0
+ 87:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 89:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 91:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,2]
+		queue 2 (ack_ch): 
+ 93:	proc  1 (Receiver:1) abp_buggy.pml:58 (state 1)	[data_ch?MSG,in_bit,in_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		Receiver(1):in_data = 2
+		Receiver(1):in_bit = 0
+ 95:	proc  1 (Receiver:1) abp_buggy.pml:61 (state 2)	[r_bit = (1-r_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 1
+ 95:	proc  1 (Receiver:1) abp_buggy.pml:62 (state 3)	[recv_cnt = (recv_cnt+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 1
+		recv_cnt = 3
+ 97:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 5)	[(nfull(ack_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+ 99:	proc  1 (Receiver:1) abp_buggy.pml:65 (state 6)	[ack_ch!ACK,in_bit]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): [ACK,0]
+101:	proc  2 (ChannelLoss:1) abp_buggy.pml:80 (state 5)	[(((consec_loss<2)&&ack_ch?[ACK,drop_bit]))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): [ACK,0]
+103:	proc  2 (ChannelLoss:1) abp_buggy.pml:82 (state 6)	[ack_ch?ACK,drop_bit]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		ChannelLoss(2):drop_bit = 0
+103:	proc  2 (ChannelLoss:1) abp_buggy.pml:83 (state 7)	[consec_loss = (consec_loss+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		consec_loss = 2
+		ChannelLoss(2):drop_bit = 0
+105:	proc  0 (Sender:1) abp_buggy.pml:43 (state 20)	[(timeout)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+107:	proc  0 (Sender:1) abp_buggy.pml:45 (state 21)	[(nfull(data_ch))]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+109:	proc  0 (Sender:1) abp_buggy.pml:45 (state 22)	[data_ch!MSG,s_bit,s_data]
+		queue 1 (data_ch): [MSG,0,2]
+		queue 2 (ack_ch): 
+111:	proc  1 (Receiver:1) abp_buggy.pml:58 (state 1)	[data_ch?MSG,in_bit,in_data]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		Receiver(1):in_data = 2
+		Receiver(1):in_bit = 0
+113:	proc  1 (Receiver:1) abp_buggy.pml:61 (state 2)	[r_bit = (1-r_bit)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 0
+113:	proc  1 (Receiver:1) abp_buggy.pml:62 (state 3)	[recv_cnt = (recv_cnt+1)]
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		r_bit = 0
+		recv_cnt = 4
+spin: _spin_nvr.tmp:3, Error: assertion violated
+spin: text of failed assertion: assert(!(!(((recv_cnt>=ack_cnt)&&(recv_cnt<=(ack_cnt+1))))))
+Never claim moves to line 3	[assert(!(!(((recv_cnt>=ack_cnt)&&(recv_cnt<=(ack_cnt+1))))))]
+spin: trail ends after 114 steps
+#processes: 3
+		queue 1 (data_ch): 
+		queue 2 (ack_ch): 
+		s_bit = 0
+		r_bit = 0
+		s_data = 2
+		ack_cnt = 2
+		recv_cnt = 4
+		s_waiting = 1
+		consec_loss = 2
+114:	proc  2 (ChannelLoss:1) abp_buggy.pml:74 (state 9)
+		ChannelLoss(2):drop_data = 2
+		ChannelLoss(2):drop_bit = 0
+114:	proc  1 (Receiver:1) abp_buggy.pml:64 (state 9)
+		Receiver(1):in_data = 2
+		Receiver(1):in_bit = 0
+114:	proc  0 (Sender:1) abp_buggy.pml:28 (state 27)
+114:	proc  - (P1_order_integrity:1) _spin_nvr.tmp:2 (state 6)
+3 processes created

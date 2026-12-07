@@ -1,5 +1,5 @@
-/* Дефектная модель ABP: получатель не проверяет бит in_bit == r_bit,
- * из-за чего повторная передача кадра приводит к дублированию сообщений.
+/* Дефектная модель ABP: единственное отличие от abp_model.pml — отсутствие
+ * проверки управляющего бита (in_bit == r_bit) в процессе Receiver.
  */
 
 #define MAX_MSG 3
@@ -13,14 +13,14 @@ chan ack_ch  = [1] of { mtype, bit };
 bit s_bit = 0;
 bit r_bit = 0;
 byte s_data = 0;
-byte sent_cnt = 0;
+byte ack_cnt = 0;
 byte recv_cnt = 0;
 bool s_waiting = false;
 byte consec_loss = 0;
 
 active proctype Sender() {
     do
-    :: sent_cnt < MAX_MSG ->
+    :: ack_cnt < MAX_MSG ->
         atomic {
             s_waiting = true;
             data_ch ! MSG, s_bit, s_data;
@@ -29,8 +29,9 @@ active proctype Sender() {
         :: ack_ch ? ACK, eval(s_bit) ->
             atomic {
                 s_waiting = false;
+                consec_loss = 0;
                 s_bit = 1 - s_bit;
-                sent_cnt++;
+                ack_cnt++;
                 if
                 :: s_data < MAX_MSG - 1 -> s_data++;
                 :: s_data >= MAX_MSG - 1 -> skip;
@@ -45,7 +46,7 @@ active proctype Sender() {
             :: full(data_ch)  -> skip;
             fi;
         od;
-    :: sent_cnt == MAX_MSG ->
+    :: ack_cnt == MAX_MSG ->
         break;
     od;
 }
@@ -55,14 +56,10 @@ active proctype Receiver() {
     byte in_data;
     do
     :: data_ch ? MSG, in_bit, in_data ->
-        consec_loss = 0;
-        /* ОШИБКА: отсутствует проверка in_bit == r_bit */
+        /* ДЕФЕКТ: отсутствует проверка in_bit == r_bit */
         atomic {
             r_bit = 1 - r_bit;
-            if
-            :: recv_cnt < MAX_MSG -> recv_cnt++;
-            :: recv_cnt >= MAX_MSG -> skip;
-            fi;
+            recv_cnt++;
         }
         if
         :: nfull(ack_ch) -> ack_ch ! ACK, in_bit;
@@ -89,5 +86,5 @@ active proctype ChannelLoss() {
 }
 
 ltl P1_order_integrity {
-    [] (recv_cnt >= sent_cnt && recv_cnt <= sent_cnt + 1)
+    [] (recv_cnt >= ack_cnt && recv_cnt <= ack_cnt + 1)
 }

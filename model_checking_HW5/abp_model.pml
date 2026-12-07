@@ -14,31 +14,31 @@ chan ack_ch  = [1] of { mtype, bit };
 bit s_bit = 0;
 bit r_bit = 0;
 byte s_data = 0;
-byte sent_cnt = 0;
+byte ack_cnt = 0;
 byte recv_cnt = 0;
 bool s_waiting = false;
 byte consec_loss = 0;
 
 active proctype Sender() {
     do
-    :: sent_cnt < MAX_MSG ->
+    :: ack_cnt < MAX_MSG ->
         atomic {
             s_waiting = true;
             data_ch ! MSG, s_bit, s_data;
         }
         do
         :: ack_ch ? ACK, eval(s_bit) ->
-                    atomic {
-                        s_waiting = false;
-                        consec_loss = 0;
-                        s_bit = 1 - s_bit;
-                        sent_cnt++;
-                        if
-                        :: s_data < MAX_MSG - 1 -> s_data++;
-                        :: s_data >= MAX_MSG - 1 -> skip;
-                        fi;
-                    }
-                    break;
+            atomic {
+                s_waiting = false;
+                consec_loss = 0;
+                s_bit = 1 - s_bit;
+                ack_cnt++;
+                if
+                :: s_data < MAX_MSG - 1 -> s_data++;
+                :: s_data >= MAX_MSG - 1 -> skip;
+                fi;
+            }
+            break;
         :: ack_ch ? ACK, eval(1 - s_bit) ->
             skip;
         :: timeout ->
@@ -47,7 +47,7 @@ active proctype Sender() {
             :: full(data_ch)  -> skip;
             fi;
         od;
-    :: sent_cnt == MAX_MSG ->
+    :: ack_cnt == MAX_MSG ->
         break;
     od;
 }
@@ -62,10 +62,7 @@ active proctype Receiver() {
             atomic {
                 assert(in_data == s_data);
                 r_bit = 1 - r_bit;
-                if
-                :: recv_cnt < MAX_MSG -> recv_cnt++;
-                :: recv_cnt >= MAX_MSG -> skip;
-                fi;
+                recv_cnt++;
             }
             if
             :: nfull(ack_ch) -> ack_ch ! ACK, in_bit;
@@ -102,15 +99,15 @@ active proctype ChannelLoss() {
  * ============================================================================ */
 
 ltl P1_order_integrity {
-    [] (recv_cnt >= sent_cnt && recv_cnt <= sent_cnt + 1)
+    [] (recv_cnt >= ack_cnt && recv_cnt <= ack_cnt + 1)
 }
 
 ltl P2_bit_sync {
-    [] ((s_bit == r_bit) -> (sent_cnt == recv_cnt))
+    [] ((s_bit == r_bit) -> (ack_cnt == recv_cnt))
 }
 
 ltl P3_bounded_delivery {
-    [] (sent_cnt <= MAX_MSG && recv_cnt <= MAX_MSG)
+    [] (ack_cnt <= MAX_MSG && recv_cnt <= MAX_MSG)
 }
 
 ltl P4_ack_response {
@@ -118,5 +115,5 @@ ltl P4_ack_response {
 }
 
 ltl P5_eventual_completion {
-    <> (sent_cnt == MAX_MSG && recv_cnt == MAX_MSG)
+    <> (ack_cnt == MAX_MSG && recv_cnt == MAX_MSG)
 }

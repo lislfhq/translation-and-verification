@@ -1,0 +1,40 @@
+pan: ltl formula P5_eventual_completion
+
+(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (P5_eventual_completion)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness enabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 60 byte, depth reached 122, errors: 0
+      216 states, stored (948 visited)
+      487 states, matched
+     1435 transitions (= visited+matched)
+      183 atomic steps
+hash conflicts:         0 (resolved)
+
+Stats on memory usage (in Megabytes):
+    0.018	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.279	actual memory usage for states
+  128.000	memory used for hash table (-w24)
+    0.534	memory used for DFS stack (-m10000)
+  128.730	total actual memory usage
+
+
+unreached in proctype Sender
+	abp_model.pml:53, state 35, "-end-"
+	(1 of 35 states)
+unreached in proctype Receiver
+	abp_model.pml:78, state 25, "-end-"
+	(1 of 25 states)
+unreached in proctype ChannelLoss
+	abp_model.pml:95, state 12, "-end-"
+	(1 of 12 states)
+unreached in claim P5_eventual_completion
+	_spin_nvr.tmp:44, state 6, "-end-"
+	(1 of 6 states)
+
+pan: elapsed time 0 seconds

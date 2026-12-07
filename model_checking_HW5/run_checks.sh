@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
- set -e
+set -euo pipefail
 
- mkdir -p logs
+rm -rf logs
+mkdir -p logs
 
- echo "=== 1. Генерация и компиляция верификатора Spin (с POR по умолчанию) ==="
- spin -a abp_model.pml
- gcc -O2 -o pan pan.c
+echo "=== 1. Компиляция верификатора Spin для корректной модели (POR включён) ==="
+spin -a abp_model.pml
+gcc -O2 -o pan pan.c
 
- echo "=== 2. Проверка свойств безопасности P1..P3 (POR включен) ==="
- for prop in P1_order_integrity P2_bit_sync P3_bounded_delivery; do
-     echo "--- Checking $prop ---" | tee -a logs/spin_por.log
-     ./pan -a -N "$prop" | tee -a logs/spin_por.log
- done
+echo "=== 2. Проверка свойств безопасности P1..P3 (отдельные логи) ==="
+./pan -a -N P1_order_integrity   > logs/01_p1_order_integrity.log
+./pan -a -N P2_bit_sync          > logs/02_p2_bit_sync.log
+./pan -a -N P3_bounded_delivery  > logs/03_p3_bounded_delivery.log
+grep -E "ltl |State-vector|errors:" logs/01_p1_order_integrity.log logs/02_p2_bit_sync.log logs/03_p3_bounded_delivery.log
 
- echo "=== 3. Проверка свойств живости P4..P5 с weak fairness (-f) ==="
- for prop in P4_ack_response P5_eventual_completion; do
-     echo "--- Checking $prop ---" | tee -a logs/spin_por.log
-     ./pan -a -f -N "$prop" | tee -a logs/spin_por.log
- done
+echo "=== 3. Проверка свойств живости P4..P5 с weak fairness (-f) ==="
+./pan -a -f -N P4_ack_response        > logs/04_p4_ack_response.log
+./pan -a -f -N P5_eventual_completion > logs/05_p5_eventual_completion.log
+grep -E "ltl |State-vector|errors:" logs/04_p4_ack_response.log logs/05_p5_eventual_completion.log
 
- echo "=== 4. Сравнение пространства состояний БЕЗ Partial Order Reduction (-DNOREDUCE) ==="
- gcc -O2 -DNOREDUCE -o pan_noreduce pan.c
- ./pan_noreduce -a -N P1_order_integrity | tee logs/spin_noreduce.log
+echo "=== 4. Сравнение пространства состояний БЕЗ Partial Order Reduction (-DNOREDUCE) ==="
+gcc -O2 -DNOREDUCE -o pan_noreduce pan.c
+./pan_noreduce -a -N P1_order_integrity > logs/06_noreduce_p1.log
+grep -E "ltl |State-vector|errors:" logs/06_noreduce_p1.log
 
- echo "=== 5. Проверка дефектной модели abp_buggy.pml и генерация контрпримера ==="
- spin -a abp_buggy.pml
- gcc -O2 -o pan_buggy pan.c
- # Ожидается ошибка (assertion / LTL violation) и запись файла abp_buggy.pml.trail
- ./pan_buggy -a -N P1_order_integrity | tee logs/spin_buggy.log || true
+echo "=== 5. Проверка дефектной модели abp_buggy.pml и воспроизведение трассы ==="
+spin -a abp_buggy.pml
+gcc -O2 -o pan_buggy pan.c
+./pan_buggy -a -N P1_order_integrity > logs/07_buggy_p1.log || true
+grep -E "assertion violated|State-vector|errors:" logs/07_buggy_p1.log
 
- if [ -f abp_buggy.pml.trail ]; then
-     echo "=== 6. Воспроизведение сокращенного контрпримера по trail-файлу ==="
-     spin -t -p -g -l abp_buggy.pml | tee logs/spin_counterexample_trace.log
- fi
+if [ -f abp_buggy.pml.trail ]; then
+    spin -t -p -g -l abp_buggy.pml > logs/08_buggy_counterexample_trace.log
+    tail -n 15 logs/08_buggy_counterexample_trace.log
+fi
 
- # Очистка временных файлов компиляции pan*
- rm -f pan pan_noreduce pan_buggy pan.* *.trail
+rm -f pan pan_noreduce pan_buggy pan.* _spin_nvr.tmp *.trail
 
- echo "Все проверки Spin завершены. Логи сохранены в logs/"
+echo "Все проверки Spin завершены. Отдельные логи сохранены в logs/"
